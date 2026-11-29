@@ -1047,6 +1047,113 @@ function saveStructureFromForm(event) {
     renderAll();
 }
 
+/* Restore theme setup required during startup. */
+
+const PALETTE_KEY = "academicTrackerDmofeyPalette_v1";
+const PALETTES = {
+    "arctic-burgundy": "Arctic Burgundy",
+    "ocean": "Ocean",
+    "forest": "Forest",
+    "black-crimson": "Black Crimson",
+    "slate-violet": "Slate Violet"
+};
+
+function readAppearance() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PALETTE_KEY) || "{}");
+        return {
+            palette: Object.hasOwn(PALETTES, saved.palette) ? saved.palette : "slate-violet",
+            mode: ["light", "dark", "system"].includes(saved.mode) ? saved.mode : null
+        };
+    } catch {
+        return { palette: "slate-violet", mode: null };
+    }
+}
+
+function saveAppearance(preferences) {
+    try {
+        localStorage.setItem(PALETTE_KEY, JSON.stringify(preferences));
+    } catch (error) {
+        console.warn("Could not save appearance settings:", error);
+    }
+}
+
+function applyTheme(mode) {
+    const preferences = readAppearance();
+    const selectedMode = preferences.mode || (["light", "dark"].includes(mode) ? mode : "dark");
+    const isDark = selectedMode === "system"
+        ? Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches)
+        : selectedMode === "dark";
+    const resolvedMode = isDark ? "dark" : "light";
+
+    document.body.classList.toggle("light-theme", !isDark);
+    document.body.dataset.theme = preferences.palette;
+    document.body.dataset.mode = resolvedMode;
+
+    const icon = document.getElementById("theme-icon");
+    const label = document.getElementById("theme-label");
+    if (icon) icon.textContent = isDark ? "☼" : "☾";
+    if (label) label.textContent = isDark ? "Light mode" : "Dark mode";
+
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const background = getComputedStyle(document.body).getPropertyValue("--bg").trim();
+    if (meta && background) meta.content = background;
+
+    const paletteSelect = document.getElementById("palette-select");
+    const modeSelect = document.getElementById("appearance-mode-select");
+    if (paletteSelect) paletteSelect.value = preferences.palette;
+    if (modeSelect) modeSelect.value = selectedMode;
+}
+
+function initialiseTheme() {
+    let legacyMode = "dark";
+    try {
+        legacyMode = localStorage.getItem(THEME_KEY) || "dark";
+    } catch (error) {
+        console.warn("Could not load theme preference:", error);
+    }
+
+    const preferences = readAppearance();
+    if (!preferences.mode) {
+        preferences.mode = ["light", "dark"].includes(legacyMode) ? legacyMode : "dark";
+        saveAppearance(preferences);
+    }
+    applyTheme(preferences.mode);
+
+    const toggle = document.getElementById("theme-toggle");
+    toggle?.addEventListener("click", () => {
+        const current = readAppearance();
+        const next = document.body.dataset.mode === "dark" ? "light" : "dark";
+        current.mode = next;
+        saveAppearance(current);
+        try { localStorage.setItem(THEME_KEY, next); } catch {}
+        applyTheme(next);
+    });
+
+    document.getElementById("palette-select")?.addEventListener("change", event => {
+        const current = readAppearance();
+        if (!Object.hasOwn(PALETTES, event.target.value)) return;
+        current.palette = event.target.value;
+        saveAppearance(current);
+        applyTheme(current.mode);
+    });
+
+    document.getElementById("appearance-mode-select")?.addEventListener("change", event => {
+        const current = readAppearance();
+        if (!["light", "dark", "system"].includes(event.target.value)) return;
+        current.mode = event.target.value;
+        saveAppearance(current);
+        try { localStorage.setItem(THEME_KEY, event.target.value); } catch {}
+        applyTheme(current.mode);
+    });
+
+    window.matchMedia?.("(prefers-color-scheme: dark)")
+        .addEventListener?.("change", () => {
+            if (readAppearance().mode === "system") applyTheme("system");
+        });
+}
+
+
 /* Connect buttons and forms, then start the application. */
 
 document.addEventListener("DOMContentLoaded", () => {
