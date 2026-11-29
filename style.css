@@ -1217,3 +1217,9 @@ a {
     }
 }
 
+
+
+/* Course cards open on demand to keep the course list compact. */
+.course-card > .course-summary {
+    cursor: pointer;
+}

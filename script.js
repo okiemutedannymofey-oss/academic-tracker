@@ -499,6 +499,11 @@ function toggleQuest(questId) {
         }
     } else {
         quest.completed = false;
+        const awardedIndex = appData.completedQuestIds.indexOf(quest.id);
+        if (awardedIndex !== -1) {
+            appData.completedQuestIds.splice(awardedIndex, 1);
+            appData.totalXP = Math.max(0, appData.totalXP - quest.xp);
+        }
     }
 
     saveData();
@@ -567,7 +572,7 @@ function renderCourses() {
 
     appData.courses.forEach(course => {
         const progress = courseProgress(course);
-        const card = document.createElement("article");
+        const card = document.createElement("details");
         card.className = "course-card";
 
         const top = document.createElement("div");
@@ -725,7 +730,11 @@ function renderCourses() {
 
         actions.append(addModuleButton, addUnitButton, editCourseButton);
 
-        card.append(top, progressCopy, track, moduleList, actions);
+        const summary = document.createElement("summary");
+        summary.className = "course-summary";
+        summary.append(top, progressCopy, track);
+
+        card.append(summary, moduleList, actions);
         container.appendChild(card);
     });
 }
