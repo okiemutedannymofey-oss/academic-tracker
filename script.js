@@ -761,6 +761,15 @@ function renderCourses() {
     });
 }
 
+/* Refresh the visible dashboard after loading or changing saved data. */
+
+function renderAll() {
+    renderStats();
+    renderQuests();
+    renderWeeklyStreak();
+    renderCourses();
+}
+
 /* Edit course details or configure its complete module/unit structure. */
 
 let courseConfigId = null;
