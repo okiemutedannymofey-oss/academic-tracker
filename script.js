@@ -144,8 +144,26 @@ function loadData() {
                 Array.isArray(data.studyDates)
             ) {
                 data.totalXP = Number(data.totalXP) || 0;
-                data.completedQuestIds ??= [];
-                data.awardedAchievements ??= [];
+                data.completedQuestIds = Array.isArray(data.completedQuestIds)
+                    ? data.completedQuestIds
+                    : [];
+                data.awardedAchievements = Array.isArray(data.awardedAchievements)
+                    ? data.awardedAchievements
+                    : [];
+                data.questsByDate = data.questsByDate &&
+                    typeof data.questsByDate === "object"
+                    ? data.questsByDate
+                    : {};
+                data.courses = data.courses.filter(course =>
+                    course && typeof course === "object"
+                );
+                data.courses.forEach(course => {
+                    course.modules = Array.isArray(course.modules) ? course.modules : [];
+                    course.modules.forEach(module => {
+                        if (!module || typeof module !== "object") return;
+                        module.units = Array.isArray(module.units) ? module.units : [];
+                    });
+                });
 
                 return data;
             }
@@ -272,7 +290,9 @@ function renderStats() {
 function generateQuests() {
     const date = todayKey();
 
-    if (appData.questsByDate[date]) return;
+    if (Array.isArray(appData.questsByDate[date]) &&
+        appData.questsByDate[date].length > 0
+    ) return;
 
     const weekday = new Date().getDay();
     const focusCodes = weeklyFocus[weekday] || [];
@@ -1159,7 +1179,31 @@ function initialiseTheme() {
 document.addEventListener("DOMContentLoaded", () => {
     initialiseTheme();
     renderDate();
-    generateQuests();
+    try {
+        generateQuests();
+    } catch (error) {
+        console.error("Could not prepare today's tasks:", error);
+        appData.questsByDate[todayKey()] = [
+            {
+                id: `fallback-${todayKey()}-recall`,
+                title: "Recall today's learning",
+                description: "Write down the key ideas you remember before checking your notes.",
+                type: "Recall",
+                xp: 10,
+                completed: false,
+                unitRef: null
+            },
+            {
+                id: `fallback-${todayKey()}-review`,
+                title: "Review one topic",
+                description: "Choose a topic you would like to understand better.",
+                type: "Review",
+                xp: 10,
+                completed: false,
+                unitRef: null
+            }
+        ];
+    }
 
     document.getElementById("add-course-button")
         .addEventListener("click", openCourseDialog);
