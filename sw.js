@@ -1,4 +1,4 @@
-const CACHE_NAME = "academic-tracker-v1-20261121-1";
+const CACHE_NAME = "academic-tracker-v1-20261129-2";
 
 const APP_FILES = [
   "./",
