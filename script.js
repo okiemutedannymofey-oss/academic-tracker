@@ -158,10 +158,14 @@ function loadData() {
                     course && typeof course === "object"
                 );
                 data.courses.forEach(course => {
-                    course.modules = Array.isArray(course.modules) ? course.modules : [];
+                    course.modules = Array.isArray(course.modules)
+                        ? course.modules.filter(module => module && typeof module === "object")
+                        : [];
                     course.modules.forEach(module => {
                         if (!module || typeof module !== "object") return;
-                        module.units = Array.isArray(module.units) ? module.units : [];
+                        module.units = Array.isArray(module.units)
+                            ? module.units.filter(unit => unit && typeof unit === "object")
+                            : [];
                     });
                 });
 
