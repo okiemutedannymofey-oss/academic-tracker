@@ -467,8 +467,7 @@ function renderQuests() {
     });
 }
 
-/* Completing a task awards XP once.
-   Unchecking it does not award XP again. */
+/* Completing a task adds its XP; unchecking it removes the same amount. */
 
 function toggleQuest(questId) {
     const quest = getTodayQuests().find(item => item.id === questId);
@@ -499,11 +498,10 @@ function toggleQuest(questId) {
         }
     } else {
         quest.completed = false;
-        const awardedIndex = appData.completedQuestIds.indexOf(quest.id);
-        if (awardedIndex !== -1) {
-            appData.completedQuestIds.splice(awardedIndex, 1);
-            appData.totalXP = Math.max(0, appData.totalXP - quest.xp);
-        }
+        appData.completedQuestIds = appData.completedQuestIds.filter(
+            id => id !== quest.id
+        );
+        appData.totalXP = Math.max(0, appData.totalXP - quest.xp);
     }
 
     saveData();
